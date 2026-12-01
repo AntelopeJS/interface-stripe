@@ -33,7 +33,7 @@ import type Stripe from "stripe"; // for PaymentIntent, Source, etc.
 const intent = await InitializePayment("library-fine-8842", {
   amount: 450, // smallest currency unit
   currency: "eur",
-  payment_method_types: ["card"],
+  allowed_payment_method_types: ["card"],
 });
 
 // Resolves when status reaches "succeeded"; rejects with cancellation_reason on "canceled"

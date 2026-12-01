@@ -60,7 +60,7 @@ export async function startCheckout(orderId: string, amountInCents: number) {
   const intent = await InitializePayment(orderId, {
     amount: amountInCents,
     currency: "eur",
-    payment_method_types: ["card"],
+    allowed_payment_method_types: ["card"],
   });
   return intent.client_secret;
 }
