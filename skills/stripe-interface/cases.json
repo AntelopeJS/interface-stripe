@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "stripe-interface-wait-for-intent",
+      "area": "framework",
+      "style": "clean",
+      "prompt": "How do I create a Stripe payment intent from my AntelopeJS module and wait until it succeeds?",
+      "expect": {
+        "skills": ["stripe-interface"],
+        "acceptable": [
+          "taking-payments",
+          "ajs-consume-interface",
+          "antelopejs"
+        ],
+        "mustMention": ["InitializePayment", "WaitForPayment"]
+      }
+    },
+    {
+      "id": "stripe-interface-wait-for-intent-casual",
+      "area": "framework",
+      "style": "casual",
+      "prompt": "made a stripe payment intent, how do i know when its actually paid?",
+      "expect": {
+        "skills": ["stripe-interface"],
+        "acceptable": [
+          "taking-payments",
+          "ajs-consume-interface",
+          "antelopejs"
+        ],
+        "mustMention": ["WaitForPayment"]
+      }
+    },
+    {
+      "id": "stripe-interface-payments-neighbour",
+      "area": "framework",
+      "style": "clean",
+      "prompt": "How do I take a card payment with a hosted checkout page whatever the payment provider is, and refund it later?",
+      "expect": {
+        "skills": ["taking-payments"],
+        "acceptable": ["ajs-consume-interface", "antelopejs"],
+        "avoid": ["stripe-interface"]
+      }
+    },
+    {
+      "id": "stripe-interface-local-watcher",
+      "area": "framework",
+      "style": "clean",
+      "prompt": "Every instance of my cluster sees Stripe payment intent changes. How do I update the order only on the instance that received the webhook?",
+      "expect": {
+        "skills": ["stripe-interface"],
+        "acceptable": [
+          "taking-payments",
+          "ajs-consume-interface",
+          "antelopejs"
+        ],
+        "mustMention": ["WatchAllPayments"]
+      }
+    },
+    {
+      "id": "stripe-interface-allowed-payment-method-types",
+      "area": "framework",
+      "style": "clean",
+      "prompt": "After upgrading stripe, InitializePayment no longer compiles with payment_method_types: ['card']. How do I restrict the payment intent to cards now?",
+      "expect": {
+        "skills": ["stripe-interface"],
+        "acceptable": [
+          "taking-payments",
+          "ajs-consume-interface",
+          "antelopejs"
+        ],
+        "mustMention": ["allowed_payment_method_types"]
+      }
+    }
+  ]
+}
