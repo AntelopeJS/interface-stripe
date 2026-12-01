@@ -46,14 +46,14 @@ export function GetClient(): Promise<Stripe> {
  * const paymentIntent = await InitializePayment('order_123', {
  *   amount: 2500,
  *   currency: 'usd',
- *   payment_method_types: ['card']
+ *   allowed_payment_method_types: ['card']
  * });
  */
 export async function InitializePayment(
   id: string,
   params: Stripe.PaymentIntentCreateParams,
   options?: Stripe.RequestOptions,
-) {
+): Promise<Stripe.Response<Stripe.PaymentIntent>> {
   const client = await GetClient();
   params.metadata = params.metadata || {};
   params.metadata.payload = id;
@@ -83,7 +83,9 @@ const watchedIntentPromises = new Map<string, Promise<Stripe.PaymentIntent>>();
  *   console.error('Payment was canceled:', error);
  * }
  */
-export async function WaitForPayment(paymentIntentId: string) {
+export async function WaitForPayment(
+  paymentIntentId: string,
+): Promise<Stripe.PaymentIntent> {
   const client = await GetClient();
   const paymentIntent = await client.paymentIntents.retrieve(paymentIntentId);
   if (paymentIntent.status === "succeeded") {
