@@ -1,5 +1,47 @@
 # Changelog
 
+## v0.1.0
+
+[compare changes](https://github.com/AntelopeJS/interface-stripe/compare/v0.0.8...v0.1.0)
+
+### 🩹 Fixes
+
+- **deps:** Update stripe to v23 ([#67](https://github.com/AntelopeJS/interface-stripe/pull/67))
+
+### 📦 Build
+
+- **ci:** Move to tooling-configs 0.8.9 and the trunk merge-queue CI ([#48](https://github.com/AntelopeJS/interface-stripe/pull/48))
+- Move to tooling-configs 0.10.7 and pnpm 10.34.9 with a 24h release age ([#52](https://github.com/AntelopeJS/interface-stripe/pull/52))
+- **ci:** Move to tooling-configs 0.10.12 and run its sync ([#55](https://github.com/AntelopeJS/interface-stripe/pull/55))
+- **deps:** Move to tooling-configs 0.10.14 and run its sync ([#58](https://github.com/AntelopeJS/interface-stripe/pull/58))
+- **deps:** Move to tooling-configs 0.10.15 and run its sync ([#59](https://github.com/AntelopeJS/interface-stripe/pull/59))
+- **deps:** Move to tooling-configs 0.10.18 and run its sync ([#64](https://github.com/AntelopeJS/interface-stripe/pull/64))
+
+### 🏡 Chore
+
+- **deps:** Update dependency oxlint-tsgolint to v7.0.2008 ([#53](https://github.com/AntelopeJS/interface-stripe/pull/53))
+- **deps:** Update antelopejs tooling configs ([#56](https://github.com/AntelopeJS/interface-stripe/pull/56))
+- **deps:** Update dependency @antelopejs/core to ~1.24.0 ([#57](https://github.com/AntelopeJS/interface-stripe/pull/57))
+- **deps:** Update dependency @antelopejs/core to v1.24.12 ([#60](https://github.com/AntelopeJS/interface-stripe/pull/60))
+- **deps:** Update dependency @antelopejs/tooling-configs to v0.10.16 ([#61](https://github.com/AntelopeJS/interface-stripe/pull/61))
+- **deps:** Update dependency @antelopejs/core to ~1.25.0 ([#63](https://github.com/AntelopeJS/interface-stripe/pull/63))
+- **deps:** Update dependency release-it to v21 ([#65](https://github.com/AntelopeJS/interface-stripe/pull/65))
+- **deps:** Update dependency @antelopejs/tooling-configs to v0.10.19 ([#62](https://github.com/AntelopeJS/interface-stripe/pull/62))
+- **deps:** Update dependency @antelopejs/core to v1.25.2 ([#68](https://github.com/AntelopeJS/interface-stripe/pull/68))
+
+### 🤖 CI
+
+- Re-sync the AntelopeJS pack for the release app ([#50](https://github.com/AntelopeJS/interface-stripe/pull/50))
+- Stop forwarding the retired RELEASE_GITHUB_TOKEN ([#51](https://github.com/AntelopeJS/interface-stripe/pull/51))
+
+#### ⚠️ Breaking Changes
+
+- **deps:** Update stripe to v23 ([#67](https://github.com/AntelopeJS/interface-stripe/pull/67))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.0.8
 
 [compare changes](https://github.com/AntelopeJS/interface-stripe/compare/v0.0.7...v0.0.8)
