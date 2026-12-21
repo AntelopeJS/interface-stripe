@@ -5,6 +5,7 @@
     "lib": ["ES2022"],
     "types": ["node"],
     "strict": true,
+    "rewriteRelativeImportExtensions": true,
     "esModuleInterop": true,
     "experimentalDecorators": true,
     "emitDecoratorMetadata": true,
