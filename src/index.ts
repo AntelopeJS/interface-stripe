@@ -167,25 +167,23 @@ type IntentWatcher = (
   intent: Stripe.PaymentIntent,
   context: IntentChangeContext,
 ) => void;
-const watchersAll = new Map<IntentWatcher, boolean>();
-const watchersIntent = new Map<string, Set<IntentWatcher>>();
+type IntentHandler = (
+  intent: Stripe.PaymentIntent,
+  context: IntentChangeContext,
+) => void;
+/** One handler per watcher: a throw stays with its watcher, and a module's watchers leave with it. */
+const allPaymentChanges = new EventProxy<IntentHandler>();
+const watchedPaymentChanges = new EventProxy<IntentHandler>();
+const allHandlers = new WeakMap<IntentWatcher, IntentHandler>();
+const onlyLocalWatchers = new WeakSet<IntentWatcher>();
+const intentHandlers = new WeakMap<IntentWatcher, Map<string, IntentHandler>>();
 internal.intentChanges.register((intent, context) => {
-  for (const [watcher, requireLocal] of watchersAll.entries()) {
-    if (!requireLocal || context.local) {
-      watcher(intent.metadata.payload, intent, context);
-    }
-  }
-  const intentWatchers = watchersIntent.get(intent.id);
-  if (intentWatchers) {
-    for (const watcher of intentWatchers) {
-      watcher(intent.metadata.payload, intent, context);
-    }
-  }
+  allPaymentChanges.emit(intent, context);
+  watchedPaymentChanges.emit(intent, context);
   if (isFinal(intent)) {
     for (const listener of waitingForFinalChange.get(intent.id) ?? []) {
       listener(intent);
     }
-    watchersIntent.delete(intent.id);
   }
 });
 
@@ -201,7 +199,20 @@ internal.intentChanges.register((intent, context) => {
  * });
  */
 export function WatchAllPayments(callback: IntentWatcher, onlyLocal?: boolean) {
-  watchersAll.set(callback, !!onlyLocal);
+  if (onlyLocal) {
+    onlyLocalWatchers.add(callback);
+  } else {
+    onlyLocalWatchers.delete(callback);
+  }
+  const handler: IntentHandler =
+    allHandlers.get(callback) ??
+    ((intent, context) => {
+      if (context.local || !onlyLocalWatchers.has(callback)) {
+        callback(intent.metadata.payload, intent, context);
+      }
+    });
+  allHandlers.set(callback, handler);
+  allPaymentChanges.register(handler);
 }
 
 /**
@@ -221,8 +232,21 @@ export function WatchAllPayments(callback: IntentWatcher, onlyLocal?: boolean) {
  * });
  */
 export function WatchPayment(paymentIntentId: string, callback: IntentWatcher) {
-  if (!watchersIntent.has(paymentIntentId)) {
-    watchersIntent.set(paymentIntentId, new Set());
-  }
-  watchersIntent.get(paymentIntentId)?.add(callback);
+  const handlers =
+    intentHandlers.get(callback) ?? new Map<string, IntentHandler>();
+  intentHandlers.set(callback, handlers);
+  const handler: IntentHandler =
+    handlers.get(paymentIntentId) ??
+    ((intent, context) => {
+      if (intent.id !== paymentIntentId) {
+        return;
+      }
+      if (isFinal(intent)) {
+        watchedPaymentChanges.unregister(handler);
+        handlers.delete(paymentIntentId);
+      }
+      callback(intent.metadata.payload, intent, context);
+    });
+  handlers.set(paymentIntentId, handler);
+  watchedPaymentChanges.register(handler);
 }

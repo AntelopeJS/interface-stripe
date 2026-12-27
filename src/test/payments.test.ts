@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
+import { RunWithResponsibleModule } from "@antelopejs/interface-core";
+import { Events } from "@antelopejs/interface-core/modules";
+
 import * as stripe from "../index.ts";
 
 /** Builds the partial Stripe object a test needs. */
@@ -88,6 +91,39 @@ void describe("payment contract", () => {
     stripe.internal.intentChanges.emit(intent, { local: false });
     stripe.internal.intentChanges.emit(intent, { local: true });
     assert.deepEqual(seen, ["local:p"]);
+  });
+
+  void it("a watcher that throws does not stop the others or a waiting payment", async () => {
+    const seen: string[] = [];
+    stripe.WatchPayment("pi_throw", () => {
+      throw new Error("watcher failure");
+    });
+    stripe.WatchPayment("pi_throw", () => seen.push("second"));
+    const waiting = stripe.WaitForPayment("pi_throw");
+    await new Promise((resolve) => setImmediate(resolve));
+    const done = fake({ id: "pi_throw", status: "succeeded", metadata: {} });
+    stripe.internal.intentChanges.emit(done, { local: true });
+    stripe.internal.intentChanges.emit(done, { local: true });
+    const settled = await Promise.race([
+      waiting,
+      new Promise((resolve) => setTimeout(resolve, 100, "still waiting")),
+    ]);
+    assert.equal(settled, done);
+    assert.deepEqual(seen, ["second"]);
+  });
+
+  void it("drops the watchers of a destroyed module", () => {
+    const seen: string[] = [];
+    RunWithResponsibleModule("consumer", () => {
+      stripe.WatchAllPayments(() => seen.push("all"));
+      stripe.WatchPayment("pi_gone", () => seen.push("one"));
+    });
+    Events.ModuleDestroyed.emit("consumer");
+    stripe.internal.intentChanges.emit(
+      fake({ id: "pi_gone", status: "processing", metadata: {} }),
+      { local: true },
+    );
+    assert.deepEqual(seen, []);
   });
 
   void it("CompletePayment refuses a source that is not chargeable", async () => {
