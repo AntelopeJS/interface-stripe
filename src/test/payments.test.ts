@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
+import { RunWithResponsibleModule } from "@antelopejs/interface-core";
+import { Events } from "@antelopejs/interface-core/modules";
+
 import * as stripe from "../index.ts";
 
 /** Builds the partial Stripe object a test needs. */
@@ -18,18 +21,24 @@ const settledIntents = new Map([
 ]);
 const charged: string[] = [];
 
+/** What happens at Stripe while the status of an intent is being read. */
+const duringRetrieve = new Map<string, () => void>();
+
 const client = {
   paymentIntents: {
     create: async (params: { metadata?: Record<string, string> }) => ({
       id: "pi_new",
       metadata: params.metadata,
     }),
-    retrieve: async (id: string) => ({
-      id,
-      status: "processing",
-      metadata: {},
-      ...settledIntents.get(id),
-    }),
+    retrieve: async (id: string) => {
+      duringRetrieve.get(id)?.();
+      return {
+        id,
+        status: "processing",
+        metadata: {},
+        ...settledIntents.get(id),
+      };
+    },
     update: async () => ({}),
   },
   charges: {
@@ -78,6 +87,18 @@ void describe("payment contract", () => {
     await assert.rejects(waiting, (reason) => reason === "abandoned");
   });
 
+  void it("WaitForPayment sees a final change that arrives while it reads the status", async () => {
+    const done = fake({ id: "pi_early", status: "succeeded", metadata: {} });
+    duringRetrieve.set("pi_early", () =>
+      stripe.internal.intentChanges.emit(done, { local: true }),
+    );
+    const settled = await Promise.race([
+      stripe.WaitForPayment("pi_early"),
+      new Promise((resolve) => setTimeout(resolve, 100, "still waiting")),
+    ]);
+    assert.equal(settled, done);
+  });
+
   void it("WatchAllPayments skips remote changes when onlyLocal", () => {
     const seen: string[] = [];
     stripe.WatchAllPayments((id) => seen.push(`local:${id}`), true);
@@ -89,6 +110,39 @@ void describe("payment contract", () => {
     stripe.internal.intentChanges.emit(intent, { local: false });
     stripe.internal.intentChanges.emit(intent, { local: true });
     assert.deepEqual(seen, ["local:p"]);
+  });
+
+  void it("a watcher that throws does not stop the others or a waiting payment", async () => {
+    const seen: string[] = [];
+    stripe.WatchPayment("pi_throw", () => {
+      throw new Error("watcher failure");
+    });
+    stripe.WatchPayment("pi_throw", () => seen.push("second"));
+    const waiting = stripe.WaitForPayment("pi_throw");
+    await new Promise((resolve) => setImmediate(resolve));
+    const done = fake({ id: "pi_throw", status: "succeeded", metadata: {} });
+    stripe.internal.intentChanges.emit(done, { local: true });
+    stripe.internal.intentChanges.emit(done, { local: true });
+    const settled = await Promise.race([
+      waiting,
+      new Promise((resolve) => setTimeout(resolve, 100, "still waiting")),
+    ]);
+    assert.equal(settled, done);
+    assert.deepEqual(seen, ["second"]);
+  });
+
+  void it("drops the watchers of a destroyed module", () => {
+    const seen: string[] = [];
+    RunWithResponsibleModule("consumer", () => {
+      stripe.WatchAllPayments(() => seen.push("all"));
+      stripe.WatchPayment("pi_gone", () => seen.push("one"));
+    });
+    Events.ModuleDestroyed.emit("consumer");
+    stripe.internal.intentChanges.emit(
+      fake({ id: "pi_gone", status: "processing", metadata: {} }),
+      { local: true },
+    );
+    assert.deepEqual(seen, []);
   });
 
   void it("CompletePayment refuses a source that is not chargeable", async () => {
