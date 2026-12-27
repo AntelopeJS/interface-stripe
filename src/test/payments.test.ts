@@ -11,6 +11,13 @@ function fake<T extends Record<string, unknown>>(
   return partial as Extract<T, never>;
 }
 
+const settledIntents = new Map([
+  ["pi_canceled", { status: "canceled", metadata: {} }],
+  ["pi_paid", { status: "succeeded", metadata: {} }],
+  ["pi_charged", { status: "processing", metadata: { charge: "ch_0" } }],
+]);
+const charged: string[] = [];
+
 const client = {
   paymentIntents: {
     create: async (params: { metadata?: Record<string, string> }) => ({
@@ -21,7 +28,15 @@ const client = {
       id,
       status: "processing",
       metadata: {},
+      ...settledIntents.get(id),
     }),
+    update: async () => ({}),
+  },
+  charges: {
+    create: async (params: { metadata: { paymentIntentId: string } }) => {
+      charged.push(params.metadata.paymentIntentId);
+      return { id: "ch_1" };
+    },
   },
 };
 stripe.internal.SetClient(fake({ id: "client", ...client }));
@@ -80,6 +95,19 @@ void describe("payment contract", () => {
     await assert.rejects(
       stripe.CompletePayment("pi_1", fake({ id: "src_1", status: "pending" })),
       /not in chargeable state/,
+    );
+  });
+
+  void it("CompletePayment charges an intent only while nothing has settled it", async () => {
+    const source = fake({ id: "src_1", status: "chargeable" });
+    for (const id of settledIntents.keys()) {
+      await stripe.CompletePayment(id, source).catch(() => {});
+    }
+    await stripe.CompletePayment("pi_open", source);
+    assert.deepEqual(charged, ["pi_open"]);
+    await assert.rejects(
+      stripe.CompletePayment("pi_canceled", source),
+      /cannot be charged/,
     );
   });
 });

@@ -109,7 +109,8 @@ export async function WaitForPayment(
  * Completes a payment using a chargeable source
  * @param {string} paymentIntentId - The ID of the payment intent to complete
  * @param {Stripe.Source} source - The source to use for the charge
- * @throws {Error} If the source is not in a chargeable state
+ * @throws {Error} If the source is not in a chargeable state, or the intent is
+ * canceled, succeeded or already charged
  * @example
  * // Complete a payment with a source
  * try {
@@ -129,6 +130,15 @@ export async function CompletePayment(
 
   const client = await GetClient();
   const paymentIntent = await client.paymentIntents.retrieve(paymentIntentId);
+  if (
+    paymentIntent.status === "canceled" ||
+    paymentIntent.status === "succeeded" ||
+    paymentIntent.metadata.charge
+  ) {
+    throw new Error(
+      `Payment intent ${paymentIntentId} cannot be charged: it is canceled, succeeded or already charged`,
+    );
+  }
 
   const charge = await client.charges.create(
     {

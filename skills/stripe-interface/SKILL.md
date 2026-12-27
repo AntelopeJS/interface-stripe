@@ -71,7 +71,7 @@ const stripe = await GetClient(); // raw Stripe SDK client
 - The first watcher argument is `intent.metadata.payload` — it is `undefined` for intents created outside `InitializePayment`.
 - Per-intent watchers (`WatchPayment` callbacks, pending `WaitForPayment` promises) are cleaned up automatically when the intent reaches a terminal state (`succeeded` or `canceled`). `WatchAllPayments` watchers persist.
 - `onlyLocal` filtering exists only on `WatchAllPayments`; `WatchPayment` callbacks fire for both local and cluster events — check `context.local` yourself if you need to deduplicate across instances.
-- `CompletePayment` throws unless the source's `status` is `"chargeable"`; it charges the intent's own amount/currency and uses `metadata.payload` (falling back to the payment-intent id) as the idempotency key.
+- `CompletePayment` throws unless the source's `status` is `"chargeable"`, and throws on an intent that is canceled, succeeded or already charged; it charges the intent's own amount/currency and uses `metadata.payload` (falling back to the payment-intent id) as the idempotency key.
 - Providing this interface is not a normal consumer task: a Stripe connector module implements it by wiring the SDK client and webhook events through `internal`.
 
 ## Reference
