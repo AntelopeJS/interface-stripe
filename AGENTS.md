@@ -10,15 +10,15 @@ The AntelopeJS contract for Stripe payments, published as `@antelopejs/interface
 
 ## Versioning
 
-- `@antelopejs/stripe` depends on this package with a range capped below the next minor (`>=0.0.6 <0.1.0` today). A breaking change to the exported functions or to `internal` ships as a new minor (`0.x.0`), never a patch.
+- `@antelopejs/stripe` depends on this package with a range capped below the next minor (`~0.1.0` today). A breaking change to the exported functions or to `internal` ships as a new minor (`0.x.0`), never a patch.
 - `@antelopejs/interface-core` is a peer dependency with the range `>=0.5.1 <0.6.0`, mirrored in `devDependencies`. The README compatibility tables are checked against `package.json`; change all three together.
 - Every 0.x `@antelopejs/*` range stops below the next minor, and every 1.x range uses `~`. The `dependency:ranges` step of `pnpm run checks` rejects any other range.
 
 ## Checks
 
-- The package has no test suites. `pnpm test` only builds `dist` with `tsc`, so `pnpm run checks` proves the package compiles and emits.
+- `pnpm test` builds `dist` with `tsc` and runs `src/test/payments.test.ts` with `node --test`.
 - `pnpm run checks` does not run the docs check (Markdown links, the README compatibility tables, and the `ts docs-check` fences). Only CI runs it, through the `docs-files` and `docs-typescript-project` inputs of `.github/workflows/ci.yml`; no local script runs it.
-- Webhook handling is tested in AntelopeJS/stripe. Nothing tests the watcher, `WaitForPayment` or `CompletePayment` logic in `src/index.ts`.
+- Webhook handling is tested in AntelopeJS/stripe. The tests here cover the watchers and `WaitForPayment` against a fake client; of `CompletePayment` they cover only its refusal of a source that is not chargeable.
 
 <!-- antelopejs-guardrails:start -->
 <!-- Managed by @antelopejs/tooling-configs. `antelopejs-sync` rewrites everything between these markers; write repository-specific guidance outside them. -->
