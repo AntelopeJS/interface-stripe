@@ -11,17 +11,19 @@ function fake<T extends Record<string, unknown>>(
   return partial as Extract<T, never>;
 }
 
+/** What happens at Stripe while the status of an intent is being read. */
+const duringRetrieve = new Map<string, () => void>();
+
 const client = {
   paymentIntents: {
     create: async (params: { metadata?: Record<string, string> }) => ({
       id: "pi_new",
       metadata: params.metadata,
     }),
-    retrieve: async (id: string) => ({
-      id,
-      status: "processing",
-      metadata: {},
-    }),
+    retrieve: async (id: string) => {
+      duringRetrieve.get(id)?.();
+      return { id, status: "processing", metadata: {} };
+    },
   },
 };
 stripe.internal.SetClient(fake({ id: "client", ...client }));
@@ -61,6 +63,18 @@ void describe("payment contract", () => {
       { local: false },
     );
     await assert.rejects(waiting, (reason) => reason === "abandoned");
+  });
+
+  void it("WaitForPayment sees a final change that arrives while it reads the status", async () => {
+    const done = fake({ id: "pi_early", status: "succeeded", metadata: {} });
+    duringRetrieve.set("pi_early", () =>
+      stripe.internal.intentChanges.emit(done, { local: true }),
+    );
+    const settled = await Promise.race([
+      stripe.WaitForPayment("pi_early"),
+      new Promise((resolve) => setTimeout(resolve, 100, "still waiting")),
+    ]);
+    assert.equal(settled, done);
   });
 
   void it("WatchAllPayments skips remote changes when onlyLocal", () => {

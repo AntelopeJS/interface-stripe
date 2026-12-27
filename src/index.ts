@@ -60,15 +60,12 @@ export async function InitializePayment(
   return await client.paymentIntents.create(params, options);
 }
 
-/**
- * Internal interface for tracking watched payment intents
- */
-interface WatchedIntent {
-  resolve: (intent: Stripe.PaymentIntent) => void;
-  reject: (error: Stripe.PaymentIntent["cancellation_reason"]) => void;
+type FinalChangeListener = (intent: Stripe.PaymentIntent) => void;
+const waitingForFinalChange = new Map<string, Set<FinalChangeListener>>();
+
+function isFinal(intent: Stripe.PaymentIntent): boolean {
+  return intent.status === "succeeded" || intent.status === "canceled";
 }
-const watchedIntents = new Map<string, WatchedIntent>();
-const watchedIntentPromises = new Map<string, Promise<Stripe.PaymentIntent>>();
 
 /**
  * Waits for a payment intent to reach a final state (succeeded or canceled)
@@ -87,22 +84,29 @@ export async function WaitForPayment(
   paymentIntentId: string,
 ): Promise<Stripe.PaymentIntent> {
   const client = await GetClient();
-  const paymentIntent = await client.paymentIntents.retrieve(paymentIntentId);
-  if (paymentIntent.status === "succeeded") {
-    return paymentIntent;
-  } else if (paymentIntent.status === "canceled") {
-    throw paymentIntent.cancellation_reason;
+  let listener!: FinalChangeListener;
+  const finalChange = new Promise<Stripe.PaymentIntent>((resolve) => {
+    listener = resolve;
+  });
+  const listeners = waitingForFinalChange.get(paymentIntentId) ?? new Set();
+  waitingForFinalChange.set(paymentIntentId, listeners.add(listener));
+  try {
+    const intent = await Promise.race([
+      finalChange,
+      client.paymentIntents
+        .retrieve(paymentIntentId)
+        .then((current) => (isFinal(current) ? current : finalChange)),
+    ]);
+    if (intent.status === "canceled") {
+      throw intent.cancellation_reason;
+    }
+    return intent;
+  } finally {
+    listeners.delete(listener);
+    if (listeners.size === 0) {
+      waitingForFinalChange.delete(paymentIntentId);
+    }
   }
-
-  const existingPromise = watchedIntentPromises.get(paymentIntentId);
-  if (existingPromise) {
-    return await existingPromise;
-  }
-  const promise = new Promise<Stripe.PaymentIntent>((resolve, reject) =>
-    watchedIntents.set(paymentIntentId, { resolve, reject }),
-  );
-  watchedIntentPromises.set(paymentIntentId, promise);
-  return await promise;
 }
 
 /**
@@ -177,17 +181,10 @@ internal.intentChanges.register((intent, context) => {
       watcher(intent.metadata.payload, intent, context);
     }
   }
-  if (intent.status === "succeeded" || intent.status === "canceled") {
-    const watch = watchedIntents.get(intent.id);
-    if (watch) {
-      if (intent.status === "succeeded") {
-        watch.resolve(intent);
-      } else {
-        watch.reject(intent.cancellation_reason);
-      }
+  if (isFinal(intent)) {
+    for (const listener of waitingForFinalChange.get(intent.id) ?? []) {
+      listener(intent);
     }
-    watchedIntents.delete(intent.id);
-    watchedIntentPromises.delete(intent.id);
     watchersIntent.delete(intent.id);
   }
 });
