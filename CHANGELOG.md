@@ -1,5 +1,38 @@
 # Changelog
 
+## v0.2.0
+
+[compare changes](https://github.com/AntelopeJS/interface-stripe/compare/v0.1.0...v0.2.0)
+
+### 🩹 Fixes
+
+- Deliver final payment events to every waiting caller ([#83](https://github.com/AntelopeJS/interface-stripe/pull/83))
+- Refuse to charge a payment intent that is already settled ([#84](https://github.com/AntelopeJS/interface-stripe/pull/84))
+
+### 🏡 Chore
+
+- **deps:** Update dependency @antelopejs/core to v1.25.3 ([#69](https://github.com/AntelopeJS/interface-stripe/pull/69))
+- **deps:** Update antelopejs tooling configs ([#70](https://github.com/AntelopeJS/interface-stripe/pull/70))
+- **deps:** Update dependency @types/node to ^22.20.7 ([#71](https://github.com/AntelopeJS/interface-stripe/pull/71))
+- **deps:** Update non-major dependencies ([#72](https://github.com/AntelopeJS/interface-stripe/pull/72))
+- **deps:** Update dependency @antelopejs/core to ~1.26.0 ([#73](https://github.com/AntelopeJS/interface-stripe/pull/73))
+- **deps:** Update dependency @antelopejs/tooling-configs to ~0.11.0 ([#74](https://github.com/AntelopeJS/interface-stripe/pull/74))
+- **deps:** Update dependency @antelopejs/tooling-configs to v0.11.9 ([#76](https://github.com/AntelopeJS/interface-stripe/pull/76))
+- **deps:** Update antelopejs packages ([#75](https://github.com/AntelopeJS/interface-stripe/pull/75))
+- **deps:** Update dependency @antelopejs/tooling-configs to v0.11.10 ([#77](https://github.com/AntelopeJS/interface-stripe/pull/77))
+- **deps:** Update antelopejs packages ([#79](https://github.com/AntelopeJS/interface-stripe/pull/79))
+- **deps:** Update dependency @antelopejs/tooling-configs to ~0.12.0 ([#80](https://github.com/AntelopeJS/interface-stripe/pull/80))
+- **deps:** Update antelopejs packages ([#81](https://github.com/AntelopeJS/interface-stripe/pull/81))
+- **deps:** Update antelopejs packages ([#82](https://github.com/AntelopeJS/interface-stripe/pull/82))
+
+### ✅ Tests
+
+- Run contract tests in pnpm test ([#78](https://github.com/AntelopeJS/interface-stripe/pull/78))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.1.0
 
 [compare changes](https://github.com/AntelopeJS/interface-stripe/compare/v0.0.8...v0.1.0)
